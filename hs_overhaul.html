@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>History Laporan Perawatan & Overhaul</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* === 1. SETUP DASAR & PRINT === */
+        @page { size: A4 portrait; margin: 0; }
+        body { background-color: #f1f5f9; font-family: 'Segoe UI', Arial, sans-serif; font-size: 9.5pt; color: #334155; }
+        
+        /* Container Dashboard */
+        .dashboard-container { max-width: 1200px; margin: 30px auto; padding: 0 20px; }
+
+        /* === 2. TAMPILAN MODAL KERTAS A4 (FIXED LAYOUT) === */
+        .document-page { 
+            width: 210mm; /* Lebar tetap A4 */
+            min-height: 296mm; 
+            background: white; 
+            margin: 20px auto; 
+            padding: 10mm; 
+            border: 1px solid #ccc; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15); 
+            display: flex; 
+            flex-direction: column; 
+            position: relative;
+            box-sizing: border-box;
+            flex-shrink: 0;
+            transform-origin: top center; /* Titik zoom di tengah atas */
+            transition: transform 0.2s ease-out; /* Animasi zoom halus */
+        }
+
+        .btn-close-review {
+            position: fixed; top: 10px; right: 10px; z-index: 999;
+            background: #ef4444; color: white; padding: 8px 12px;
+            border-radius: 50%; font-weight: bold; font-size: 16px; width: 40px; height: 40px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3); cursor: pointer; border: 2px solid white;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .btn-close-review:hover { background: #dc2626; transform: scale(1.1); }
+
+        /* HEADER LAPORAN (Formulir Asli) */
+        .main-header { width: 100%; border-collapse: collapse; border: 2px solid black; margin-bottom: 15px; table-layout: fixed; }
+        .main-header td { border: 1px solid black; padding: 5px; vertical-align: middle; color: black; }
+        .logo-box { width: 150px; padding: 10px !important; text-align: center !important; }
+        .logo-img { width: 120px; height: auto; }
+
+        .company-col { font-size: 14pt; font-weight: bold; padding: 10px !important; border-bottom: 1px solid black; text-align: center !important; }
+        .meta-box { width: 250px; padding: 0 !important; }
+        .meta-table { width: 100%; border-collapse: collapse; font-size: 8pt; text-align: left; }
+        .meta-table td { border: none !important; border-bottom: 1px solid black !important; padding: 4px 8px !important; color: black; }
+        .meta-table tr:last-child td { border-bottom: none !important; }
+        .meta-label { width: 90px; font-weight: bold; }
+        .title-row-cell { font-size: 12pt; font-weight: bold; text-transform: uppercase; padding: 8px !important; text-align: center !important; background: #f8fafc; }
+
+        /* ISI LAPORAN */
+        .view-row { display: flex; align-items: center; margin-bottom: 8px; font-weight: bold; color: black; font-size: 10pt; }
+        .view-label { width: 230px; flex-shrink: 0; }
+        .view-separator { width: 15px; text-align: center; }
+        .view-line { border-bottom: 1px dashed black; flex-grow: 1; padding: 0 5px; font-weight: normal; }
+        
+        .box-container { display: flex; align-items: center; gap: 5px; margin-left: 10px; }
+        .check-box { width: 14px; height: 14px; border: 1px solid black; display: inline-flex; align-items: center; justify-content: center; background: white; font-size: 10px; line-height: 1; font-weight: bold; }
+        
+        .section-label { font-weight: bold; margin-top: 15px; margin-bottom: 5px; display: block; color: black; text-decoration: underline; font-size: 10pt; }
+        .dotted-item { display: flex; align-items: flex-end; gap: 8px; border-bottom: 1px dotted #999; padding-bottom: 2px; margin-bottom: 4px; color: black; font-size: 10pt; }
+        
+        .part-table { width: 100%; border-collapse: collapse; border: 1px solid black; margin-top: 10px; color: black; font-size: 9pt; }
+        .part-table th { border: 1px solid black; padding: 6px; background-color: #e2e8f0; font-weight: bold; text-align: center; }
+        .part-table td { border: 1px solid black; padding: 5px; text-align: center; }
+
+        .sig-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; margin-top: auto; padding-top: 20px; }
+        .sig-box { text-align: center; display: flex; flex-direction: column; height: 160px; border: 1px solid transparent; }
+        .sig-header { font-weight: bold; font-size: 9pt; margin-bottom: 5px; color: black; }
+        .sig-area { flex-grow: 1; display: flex; justify-content: center; align-items: center; }
+        .sig-area img { max-height: 70px; width: auto; }
+        .sig-name { font-weight: bold; font-size: 9pt; text-transform: uppercase; color: black; text-decoration: underline; }
+        .sig-footer { font-size: 8pt; font-weight: bold; color: black; margin-top: 2px; }
+
+        .note-line { border-bottom: 1px solid black; min-height: 20px; width: 100%; margin-bottom: 4px; font-style: italic; color: black; padding-left: 5px; }
+        
+        /* MODAL WRAPPER */
+        .modal { display: none; position: fixed; z-index: 100; inset: 0; background: rgba(0,0,0,0.85); overflow: hidden; backdrop-filter: blur(4px); }
+        .modal-content-wrapper { 
+            width: 100%; height: 100%; overflow: auto; display: block; padding: 20px; 
+            -webkit-overflow-scrolling: touch; 
+        }
+
+        /* ZOOM CONTROLS UI */
+        .zoom-controls {
+            position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+            background: rgba(30, 41, 59, 0.9); padding: 8px 16px; border-radius: 50px;
+            display: flex; align-items: center; gap: 15px; color: white; z-index: 1000;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1);
+        }
+        .zoom-btn {
+            width: 32px; height: 32px; border-radius: 50%; background: #3b82f6; border: none;
+            color: white; font-size: 18px; font-weight: bold; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; transition: background 0.2s;
+        }
+        .zoom-btn:active { background: #2563eb; transform: scale(0.95); }
+        .zoom-text { font-size: 14px; font-weight: bold; min-width: 45px; text-align: center; font-variant-numeric: tabular-nums; }
+
+        /* === 3. MOBILE RESPONSIVE DASHBOARD === */
+        @media screen and (max-width: 768px) {
+            body { padding: 10px; background: #f8fafc; }
+            .dashboard-container { margin: 10px auto; padding: 0; }
+            .header-flex { flex-direction: column; gap: 10px; text-align: center; }
+            .header-flex div { width: 100%; display: flex; gap: 5px; }
+            .header-flex button { flex: 1; justify-content: center; }
+
+            /* Dashboard Table jadi Kartu */
+            .table-list thead { display: none; }
+            .table-list, .table-list tbody, .table-list tr, .table-list td { display: block; width: 100%; }
+            .table-list tr { background: white; margin-bottom: 15px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; overflow: hidden; }
+            .table-list td { display: flex; justify-content: space-between; align-items: center; padding: 12px 15px; border-bottom: 1px solid #f1f5f9; text-align: right; }
+            .table-list td:last-child { border-bottom: none; background: #f8fafc; justify-content: center; padding: 15px; }
+            .table-list td::before { content: attr(data-label); font-weight: 800; font-size: 10px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; }
+            
+            .modal-content-wrapper { padding: 10px; align-items: flex-start; }
+        }
+
+        /* === 4. PRINT STYLE (MUTLAK A4) === */
+        @media print {
+            .no-print, .zoom-controls { display: none !important; }
+            body { background: white; padding: 0; }
+            .modal { position: static; display: block; background: none; padding: 0; }
+            .modal-content-wrapper { display: block; padding: 0; height: auto; overflow: visible; }
+            
+            .document-page { 
+                width: 210mm !important; height: 296mm !important; margin: 0 !important; padding: 10mm !important; 
+                border: none !important; box-shadow: none !important; transform: none !important; 
+                page-break-after: always; display: block !important; min-width: 0 !important;
+            }
+            .dashboard-container { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="dashboard-container no-print">
+        <div class="bg-[#003366] text-white p-4 rounded-t-xl shadow-lg header-flex flex justify-between items-center">
+            <h1 class="text-xl font-bold uppercase tracking-wide">History Laporan</h1>
+            <div class="flex gap-2">
+                <button onclick="window.location.href='laporan.html'" class="bg-blue-800 hover:bg-blue-700 px-4 py-2 rounded text-xs font-bold uppercase transition border border-blue-600">Dashboard</button>
+                <button onclick="fetchHistory()" class="bg-blue-500 hover:bg-blue-400 px-4 py-2 rounded text-xs font-bold uppercase transition shadow">Refresh</button>
+            </div>
+        </div>
+        
+        <div class="bg-white border border-slate-200 rounded-b-xl shadow-sm overflow-hidden">
+            <table class="w-full text-left text-sm border-collapse table-list">
+                <thead class="bg-[#003366] text-white">
+                    <tr class="uppercase text-[11px] tracking-wider">
+                        <th class="p-4 font-bold">Tanggal Input</th>
+                        <th class="p-4 font-bold">Nama Mesin</th>
+                        <th class="p-4 font-bold">Job Type</th>
+                        <th class="p-4 font-bold">Engineer</th>
+                        <th class="p-4 font-bold text-center">Status</th>
+                        <th class="p-4 font-bold text-center">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="listHistory" class="text-slate-700">
+                    <tr><td colspan="6" class="p-10 text-center text-slate-400 italic">Memuat data...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="modalReview" class="modal">
+        <button onclick="closeModal()" class="no-print btn-close-review text-xl leading-none">&times;</button>
+        
+        <!-- TOMBOL ZOOM CONTROL -->
+        <div class="zoom-controls no-print">
+            <button onclick="adjustZoom(-0.1)" class="zoom-btn">−</button>
+            <span class="zoom-text" id="zoomLevel">100%</span>
+            <button onclick="adjustZoom(0.1)" class="zoom-btn">+</button>
+        </div>
+        
+        <div class="modal-content-wrapper" id="modalWrapper">
+            <div class="document-page relative" id="documentPage">
+                
+                <table class="main-header">
+                    <tr>
+                        <td rowspan="2" class="logo-box">
+                            <img src="https://amarilyskg.co.id/bootstrap/img/logo.png" alt="Logo PT AKG" class="logo-img">
+                        </td>
+                        <td class="company-col">PT. AMARILYS KARISMA GEMILANG</td>
+                        <td class="meta-box">
+                            <table class="meta-table">
+                                <tr><td class="meta-label">No. Dokumen</td><td>: AF.SP 05.01.Rev-00</td></tr>
+                                <tr><td class="meta-label">Tanggal Terbit</td><td>: 02 Agustus 2024</td></tr>
+                                <tr><td class="meta-label">Halaman</td><td>: 1/1</td></tr>
+                                <tr><td class="meta-label">Tanggal Revisi</td><td>: -</td></tr>
+                            </table>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td colspan="2" class="title-row-cell">
+                            FORM LAPORAN PERAWATAN & OVER HAUL MESIN<br>TOOLS / EQUIPMENT
+                        </td>
+                    </tr>
+                </table>
+
+                <div id="reportContent" style="flex-grow: 1;"></div>
+
+                <div class="sig-grid">
+                    <div class="sig-box">
+                        <div class="sig-header">Dikerjakan Oleh:</div>
+                        <div class="sig-area"><img id="view-sig-eng"></div>
+                        <div class="sig-name"><span id="view-name-eng"></span></div>
+                        <div class="sig-footer">ENGINEER</div>
+                    </div>
+                    <div class="sig-box">
+                        <div class="sig-header">Diperiksa Oleh:</div>
+                        <div class="sig-area"><img id="view-sig-spt"></div>
+                        <div class="sig-name"><span id="view-name-spt"></span></div>
+                        <div class="sig-footer">SPV / SUPERINTENDENT</div>
+                    </div>
+                    <div class="sig-box">
+                        <div class="sig-header">Mengetahui:</div>
+                        <div class="sig-area"><img id="view-sig-mn"></div>
+                        <div class="sig-name"><span id="view-name-mn"></span></div>
+                        <div class="sig-footer">MANAGER</div>
+                    </div>
+                </div>
+
+                <div class="mt-6 text-right no-print absolute bottom-4 right-10 w-full md:w-auto">
+                    <button onclick="window.print()" class="bg-[#003366] text-white px-8 py-3 rounded-xl font-bold uppercase text-xs shadow-xl hover:bg-black transition flex items-center justify-center gap-2 ml-auto w-auto">
+                        <span>🖨️</span> Cetak PDF
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SB_URL = "https://yutxomhfqodjzqqibewd.supabase.co";
+        const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl1dHhvbWhmcW9kanpxcWliZXdkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjYzNjMxODcsImV4cCI6MjA4MTkzOTE4N30.FWmgcuo517KhN0ujLNEZnYZlZ-vbo-jXz3HJjiEJ1tA";
+        const _sb = supabase.createClient(SB_URL, SB_KEY);
+
+        // --- ZOOM LOGIC ---
+        let currentZoom = 1.0;
+
+        function adjustZoom(delta) {
+            currentZoom += delta;
+            // Batasi zoom agar tidak terlalu kecil/besar
+            if (currentZoom < 0.3) currentZoom = 0.3;
+            if (currentZoom > 2.0) currentZoom = 2.0;
+            applyZoom();
+        }
+
+        function applyZoom() {
+            const page = document.getElementById('documentPage');
+            document.getElementById('zoomLevel').innerText = Math.round(currentZoom * 100) + "%";
+            page.style.transform = `scale(${currentZoom})`;
+            
+            // Fix margin bawah agar bisa discroll sampai mentok saat zoom out
+            if (currentZoom < 1) {
+                 page.style.marginBottom = `-${(1 - currentZoom) * 100}%`;
+            } else {
+                 page.style.marginBottom = "0";
+            }
+        }
+
+        function fmtDateOnly(iso) {
+            if(!iso) return "-";
+            const d = new Date(iso);
+            return d.toLocaleDateString('id-ID', {day: '2-digit', month: '2-digit', year: 'numeric'});
+        }
+
+        function fmtDateTime(iso) {
+            if(!iso) return "-";
+            const d = new Date(iso);
+            return d.toLocaleDateString('id-ID', {day: '2-digit', month: '2-digit', year: 'numeric'}) + ", " + d.toLocaleTimeString('id-ID', {hour: '2-digit', minute: '2-digit', hour12: false});
+        }
+
+        async function fetchHistory() {
+            const { data } = await _sb.from('laporan_maintenance').select('*').order('created_at', { ascending: false });
+            const list = document.getElementById('listHistory');
+            if(data) {
+                list.innerHTML = data.map(row => {
+                    let badgeClass = "bg-gray-100 text-gray-600 border-gray-200"; 
+                    if(row.status === 'MAINTENANCE_DONE') badgeClass = "bg-yellow-50 text-yellow-700 border-yellow-200";
+                    else if(row.status === 'Approved' || row.status === 'Manager Approved') badgeClass = "bg-green-50 text-green-700 border-green-200"; 
+                    else if(row.status === 'Rejected') badgeClass = "bg-red-50 text-red-700 border-red-200"; 
+
+                    return `
+                    <tr class="border-b border-slate-100 hover:bg-slate-50 transition text-sm">
+                        <td data-label="TANGGAL" class="p-4 font-medium">${fmtDateOnly(row.created_at)}</td>
+                        <td data-label="MESIN" class="p-4 font-bold uppercase text-slate-800">${row.nama_mesin}</td>
+                        <td data-label="TIPE" class="p-4 text-blue-600 font-bold italic">${row.job_type}</td>
+                        <td data-label="ENGINEER" class="p-4 uppercase font-semibold">${row.engineer_name}</td>
+                        <td data-label="STATUS" class="p-4 text-center">
+                            <span class="text-[10px] px-3 py-1 rounded-full font-black border uppercase tracking-wider ${badgeClass}">${row.status}</span>
+                        </td>
+                        <td data-label="AKSI" class="p-4 text-center">
+                            <button onclick='viewReport(${JSON.stringify(row)})' class="bg-[#003366] text-white px-5 py-2 rounded-lg text-[10px] font-black uppercase shadow hover:bg-blue-900 transition">Review</button>
+                        </td>
+                    </tr>
+                `}).join('');
+            }
+        }
+
+        async function viewReport(row) {
+            const { data: prob } = await _sb.from('maintenance_problems').select('*').eq('maintenance_id', row.id);
+            const { data: act } = await _sb.from('maintenance_actions').select('*').eq('maintenance_id', row.id);
+            const { data: part } = await _sb.from('maintenance_parts').select('*').eq('maintenance_id', row.id);
+
+            const detailDateStart = new Date(row.jam_mulai).toLocaleString('id-ID');
+            const detailDateEnd = new Date(row.jam_selesai).toLocaleString('id-ID');
+
+            const container = document.getElementById('reportContent');
+            container.innerHTML = `
+                <div class="view-row"><span class="view-label">Nama Mesin, Tools/equipment</span><span class="view-separator">:</span><span class="view-line uppercase font-bold text-black">${row.nama_mesin}</span>
+                    <div class="ml-4 flex gap-4 text-[9pt]">
+                        <div class="box-container"><div class="check-box">${row.job_type === 'Perawatan' ? '✔' : ''}</div> Perawatan</div>
+                        <div class="box-container"><div class="check-box">${row.job_type === 'Overhaul' ? '✔' : ''}</div> Over Haul</div>
+                        <div class="box-container"><div class="check-box">${row.job_type === 'Improvement' ? '✔' : ''}</div> Improvement</div>
+                    </div>
+                </div>
+                <div class="view-row"><span class="view-label">Tanggal, Jam Mulai</span><span class="view-separator">:</span><span class="view-line text-black font-medium">${detailDateStart}</span></div>
+                <div class="view-row"><span class="view-label">Tanggal, Jam Selesai</span><span class="view-separator">:</span><span class="view-line text-black font-medium">${detailDateEnd}</span></div>
+                
+                <span class="section-label">Diskripsi Permasalahan Mesin Tools/Equipment :</span>
+                <div class="grid grid-cols-2 gap-x-10">${Array.from({length: 8}, (_, i) => `<div class="dotted-item text-black"><div class="check-box">${prob[i]?.is_checked ? '✔' : ''}</div> ${prob[i]?.description || ''}</div>`).join('')}</div>
+                
+                <span class="section-label">Pekerjaan Yang Dilakukan & Tindakan Yang Diambil :</span>
+                <div class="grid grid-cols-2 gap-x-10">${Array.from({length: 8}, (_, i) => `<div class="dotted-item text-black"><div class="check-box">${act[i]?.is_checked ? '✔' : ''}</div> ${act[i]?.description || ''}</div>`).join('')}</div>
+                
+                <span class="section-label">Kerusakan Part :</span>
+                <div class="part-table-wrapper">
+                    <table class="part-table">
+                        <thead><tr><th style="width: 40px;">NO</th><th>Nama Part</th><th style="width: 60px;">QTY</th><th style="width: 250px;">Tindak Lanjut</th></tr></thead>
+                        <tbody>${Array.from({length: 5}, (_, i) => `<tr><td>${i+1}</td><td class="text-left px-2 uppercase font-medium text-black">${part[i]?.nama_part || ''}</td><td class="text-black">${part[i]?.qty || ''}</td><td><div class="flex justify-around text-black"><div class="box-container"><div class="check-box">${part[i]?.tindak_lanjut === 'Ganti' ? '✔' : ''}</div> Ganti Baru</div><div class="box-container"><div class="check-box">${part[i]?.tindak_lanjut === 'Repair' ? '✔' : ''}</div> Repair</div></div></td></tr>`).join('')}</tbody>
+                    </table>
+                </div>
+
+                <div class="mt-4"><span class="section-label">Rekomendasi & Catatan :</span><div class="note-line text-black font-medium">${row.rekomendasi_catatan || ''}</div><div class="note-line text-black font-medium">${row.spt_notes || ''}</div></div>
+            `;
+            document.getElementById('view-sig-eng').src = row.signature_engineer || '';
+            document.getElementById('view-sig-spt').src = row.signature_superintendent || '';
+            document.getElementById('view-sig-mn').src = row.signature_manager || '';
+            document.getElementById('view-name-eng').innerText = row.engineer_name || "";
+            document.getElementById('view-name-spt').innerText = row.spt_name || "";
+            document.getElementById('view-name-mn').innerText = row.manager_name || "";
+            
+            document.getElementById('modalReview').style.display = 'block';
+            
+            // Reset Zoom setiap kali buka baru
+            currentZoom = 1.0;
+            applyZoom();
+        }
+
+        function closeModal() { document.getElementById('modalReview').style.display = 'none'; }
+        window.onload = fetchHistory;
+    </script>
+</body>
+</html>

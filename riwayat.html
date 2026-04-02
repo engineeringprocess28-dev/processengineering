@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <!-- Viewport settings crucial for touch gestures -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>KARTU RIWAYAT - PT. AMARILYS KARISMA GEMILANG</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        /* === RESET & BASIC SETUP === */
+        @page { size: A4 landscape; margin: 5mm; }
+        * { box-sizing: border-box; }
+        
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            margin: 0;
+            padding: 0;
+            background: #333;
+            color: #000;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+            touch-action: none; /* Mencegah zoom default browser yang mengganggu */
+        }
+
+        /* === PANEL PENCARIAN === */
+        .search-area {
+            background: #1e293b;
+            padding: 15px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            width: 100%;
+            z-index: 50;
+            flex-shrink: 0; 
+            flex-wrap: wrap;
+            justify-content: center;
+            border-bottom: 1px solid #334155;
+        }
+
+        .search-area input, .search-area select {
+            padding: 10px 15px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            font-weight: bold;
+            font-size: 14px;
+            outline: none;
+            background: #f8fafc;
+            color: #334155;
+            min-width: 150px;
+        }
+
+        .search-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-action {
+            color: white; border: none; padding: 10px 20px; cursor: pointer;
+            font-weight: bold; border-radius: 8px; font-size: 13px;
+            text-transform: uppercase; transition: 0.2s; white-space: nowrap;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        .btn-cari { background: #3b82f6; flex-grow: 1; }
+        .btn-cetak { background: #10b981; flex-grow: 1; }
+        .btn-kembali { background: #64748b; }
+        .btn-action:active { transform: scale(0.96); }
+
+        /* === AREA DOKUMEN (VIEWPORT) === */
+        .document-viewport {
+            flex-grow: 1;
+            width: 100%;
+            overflow: auto; /* Scroll native aktif */
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 20px;
+            position: relative;
+            background: #525252;
+            -webkit-overflow-scrolling: touch;
+            touch-action: pan-x pan-y; /* Izinkan geser 1 jari, zoom 2 jari ditangani JS */
+        }
+
+        /* Container Transformasi */
+        .zoom-scaler {
+            transform-origin: top center;
+            transition: transform 0.1s ease-out; /* Smooth saat tombol, instan saat cubit */
+        }
+
+        /* === KERTAS A4 LANDSCAPE === */
+        .container {
+            width: 280mm; /* ~1060px */
+            min-height: 210mm;
+            background: white;
+            padding: 10mm;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            position: relative;
+        }
+
+        /* === ELEMENT DALAM KERTAS === */
+        .header { position: relative; height: 70px; margin-top: 5px; }
+        .logo-area { display: flex; align-items: center; gap: 12px; position: absolute; left: 0; top: 0; }
+        .logo { width: 95px; height: auto; }
+        .company-name { font-size: 14px; font-weight: bold; }
+        .title { font-size: 24px; font-weight: bold; text-align: center; width: 100%; margin: 0; padding-top: 10px; }
+
+        .meta-section { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 10px; margin-top: 15px; }
+        .machine-info div { margin-bottom: 4px; font-size: 10.5pt; font-weight: normal; }
+        .label { display: inline-block; width: 165px; }
+        .input-dot { border: none; border-bottom: 1px dotted black; width: 380px; font-family: Arial; font-size: 10.5pt; outline: none; background: transparent; }
+        
+        .doc-info { text-align: left; font-size: 10.5pt; font-weight: normal; }
+        .doc-info div { margin-bottom: 2px; }
+        .doc-label { display: inline-block; width: 140px; }
+
+        .main-table { width: 100%; border-collapse: collapse; margin-bottom: 25px; }
+        .main-table th { border: 1px solid black; padding: 6px; font-size: 9.5pt; text-align: center; background-color: #f8fafc; font-weight: bold; }
+        .main-table td { border: 1px solid black; padding: 4px; font-size: 9.5pt; text-align: center; vertical-align: middle; height: 25px; }
+
+        .table-select { border: none; width: 100%; height: 100%; font-family: Arial; font-size: 9pt; text-align: center; text-align-last: center; outline: none; background: transparent; cursor: pointer; appearance: none; }
+
+        .signature-section { margin-top: 20px; }
+        .signature-row { display: flex; justify-content: space-between; gap: 50px; }
+        .sig-box { flex: 1; text-align: center; max-width: 300px; }
+        .sig-title { font-weight: bold; font-size: 12.5pt; margin-bottom: 70px; text-transform: uppercase; }
+        .sig-line { border-bottom: 1.5px solid black; width: 90%; margin: 0 auto 10px; }
+        .sig-label { font-size: 11.5pt; font-weight: bold; }
+
+        /* === ZOOM CONTROLS === */
+        .zoom-controls {
+            position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+            background: rgba(0,0,0,0.8); padding: 8px 16px; border-radius: 30px;
+            display: flex; gap: 15px; align-items: center; z-index: 100;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        .zoom-btn {
+            background: #3b82f6; color: white; border: none; width: 32px; height: 32px;
+            border-radius: 50%; font-weight: bold; font-size: 18px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .zoom-text { color: white; font-weight: bold; font-size: 12px; min-width: 40px; text-align: center; }
+
+        /* === RESPONSIVE === */
+        @media screen and (max-width: 768px) {
+            .search-area { flex-direction: column; align-items: stretch; padding: 20px; gap: 12px; }
+            .search-area input, .search-area select { width: 100%; height: 45px; }
+            .search-actions { width: 100%; display: flex; gap: 10px; }
+            .btn-action { height: 45px; display: flex; align-items: center; justify-content: center; width: 100%; }
+            .document-viewport { padding: 10px; align-items: flex-start; background: #404040; } 
+            .zoom-scaler { transform-origin: top left; }
+        }
+
+        @media print {
+            .no-print, .zoom-controls { display: none !important; }
+            .document-viewport { display: block; padding: 0; background: white; overflow: visible; height: auto; }
+            .zoom-scaler { transform: none !important; width: 100% !important; height: auto !important; }
+            .container { width: 100%; margin: 0; padding: 0; box-shadow: none; border: none; page-break-after: always; }
+            .input-dot { border-bottom: none; }
+            .table-select { appearance: none; border: none; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- PANEL ATAS -->
+<div class="search-area no-print">
+    <input type="text" id="mesin_search" placeholder="🔍 Cari Nama Mesin...">
+    <select id="bulan_search">
+        <option value="">- Semua Bulan -</option>
+        <option value="01">Januari</option><option value="02">Februari</option>
+        <option value="03">Maret</option><option value="04">April</option>
+        <option value="05">Mei</option><option value="06">Juni</option>
+        <option value="07">Juli</option><option value="08">Agustus</option>
+        <option value="09">September</option><option value="10">Oktober</option>
+        <option value="11">November</option><option value="12">Desember</option>
+    </select>
+    <select id="tahun_search">
+        <script>for(let i=2024; i<=2030; i++) document.write(`<option value="${i}" ${i==2025?'selected':''}>${i}</option>`);</script>
+    </select>
+    
+    <div class="search-actions">
+        <button onclick="fetchData()" class="btn-action btn-cari">CARI DATA</button>
+        <button onclick="window.print()" class="btn-action btn-cetak">CETAK PDF</button>
+    </div>
+    <button onclick="window.location.href='center.html'" class="btn-action btn-kembali w-full">KEMBALI KE DASHBOARD</button>
+</div>
+
+<!-- TOMBOL ZOOM -->
+<div class="zoom-controls no-print">
+    <button class="zoom-btn" onclick="changeZoom(-0.1)">-</button>
+    <span class="zoom-text" id="zoomLevel">100%</span>
+    <button class="zoom-btn" onclick="changeZoom(0.1)">+</button>
+    <button class="zoom-btn" onclick="autoFit()" style="background:#f59e0b; font-size:10px; width:auto; padding:0 10px; border-radius:15px;">FIT</button>
+</div>
+
+<!-- AREA DOKUMEN -->
+<div class="document-viewport" id="viewport">
+    <div class="zoom-scaler" id="scaler">
+        <div class="container" id="paper">
+            <div class="header">
+                <div class="logo-area">
+                    <img src="https://amarilyskg.co.id/bootstrap/img/logo.png" alt="Logo AKG" class="logo">
+                    <div class="company-name">PT. AMARILYS KARISMA GEMILANG</div>
+                </div>
+                <div class="title">KARTU RIWAYAT</div>
+            </div>
+
+            <div class="meta-section">
+                <div class="machine-info">
+                    <div><span class="label">NAMA MESIN</span>: <span id="d_mesin" style="font-weight:bold; margin-left: 5px;">-</span></div>
+                    <div><span class="label">NO. MESIN</span>: <input type="text" class="input-dot" placeholder="..."></div>
+                    <div><span class="label">TAHUN PEMBUATAN</span>: <input type="text" class="input-dot" placeholder="..."></div>
+                    <div><span class="label">LOKASI MESIN</span>: <input type="text" class="input-dot" placeholder="..."></div>
+                </div>
+                <div class="doc-info">
+                    <div><span class="doc-label">No Dokumen</span>: AF.SP 05.18.Rev-00</div>
+                    <div><span class="doc-label">Tanggal Terbit</span>: 02 Agustus 2024</div>
+                    <div><span class="doc-label">Halaman</span>: 1/1</div>
+                    <div><span class="doc-label">Tanggal Revisi</span>: -</div>
+                </div>
+            </div>
+
+            <table class="main-table">
+                <thead>
+                    <tr>
+                        <th style="width: 12%">Tanggal</th>
+                        <th style="width: 20%">Permasalahan</th>
+                        <th style="width: 20%">Tindakan</th>
+                        <th style="width: 20%">Spare Part</th>
+                        <th style="width: 16%">Keterangan</th>
+                        <th style="width: 12%">PIC</th>
+                    </tr>
+                </thead>
+                <tbody id="table_content"></tbody>
+            </table>
+
+            <div class="signature-section">
+                <div class="signature-row">
+                    <div class="sig-box">
+                        <div class="sig-title">DIBUAT</div>
+                        <div class="sig-line"></div>
+                        <div class="sig-label">PIC</div>
+                    </div>
+                    <div class="sig-box">
+                        <div class="sig-title">DIKETAHUI</div>
+                        <div class="sig-line"></div>
+                        <div class="sig-label">Spv</div>
+                    </div>
+                    <div class="sig-box">
+                        <div class="sig-title">DISETUJUI</div>
+                        <div class="sig-line"></div>
+                        <div class="sig-label">Superintendent</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const SB_URL = "https://yutxomhfqodjzqqibewd.supabase.co";
+    const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl1dHhvbWhmcW9kanpxcWliZXdkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjYzNjMxODcsImV4cCI6MjA4MTkzOTE4N30.FWmgcuo517KhN0ujLNEZnYZlZ-vbo-jXz3HJjiEJ1tA";
+    const _sb = supabase.createClient(SB_URL, SB_KEY);
+
+    let zoomLevel = 1.0;
+    const PAPER_WIDTH_PX = 1060; 
+
+    // --- TOUCH GESTURE VARIABLES ---
+    let initialPinchDistance = 0;
+    let initialZoom = 1.0;
+    const viewport = document.getElementById('viewport');
+
+    function updateZoomUI(isGesture = false) {
+        const scaler = document.getElementById('scaler');
+        const paper = document.getElementById('paper');
+        
+        document.getElementById('zoomLevel').innerText = Math.round(zoomLevel * 100) + '%';
+        
+        // Hapus transisi saat gesture (pinch) agar responsif, aktifkan saat tombol
+        scaler.style.transition = isGesture ? 'none' : 'transform 0.2s ease-out';
+        scaler.style.transform = `scale(${zoomLevel})`;
+        
+        if (window.innerWidth < 768) {
+            scaler.style.width = `${PAPER_WIDTH_PX}px`;
+            scaler.style.height = `${paper.offsetHeight}px`;
+            scaler.style.marginBottom = `-${(1 - zoomLevel) * paper.offsetHeight}px`;
+            scaler.style.marginRight = `-${(1 - zoomLevel) * PAPER_WIDTH_PX}px`;
+        } else {
+            scaler.style.width = `${PAPER_WIDTH_PX}px`;
+            scaler.style.marginBottom = zoomLevel < 1 ? `-${(1-zoomLevel)*100}%` : '0px';
+        }
+    }
+
+    function changeZoom(delta) {
+        zoomLevel += delta;
+        if(zoomLevel < 0.2) zoomLevel = 0.2;
+        if(zoomLevel > 3.0) zoomLevel = 3.0;
+        updateZoomUI();
+    }
+
+    function autoFit() {
+        const screenW = window.innerWidth;
+        if (screenW < PAPER_WIDTH_PX) {
+            zoomLevel = (screenW - 20) / PAPER_WIDTH_PX;
+        } else {
+            zoomLevel = 1.0;
+        }
+        updateZoomUI();
+    }
+
+    // --- LOGIKA SENTUH (PINCH TO ZOOM) ---
+    viewport.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 2) {
+            // Deteksi 2 jari
+            e.preventDefault(); // Matikan zoom browser bawaan
+            initialPinchDistance = getDistance(e.touches[0], e.touches[1]);
+            initialZoom = zoomLevel;
+        }
+    }, { passive: false });
+
+    viewport.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 2) {
+            e.preventDefault();
+            const currentPinchDistance = getDistance(e.touches[0], e.touches[1]);
+            
+            if (initialPinchDistance > 0) {
+                // Hitung faktor skala baru
+                const scaleFactor = currentPinchDistance / initialPinchDistance;
+                zoomLevel = initialZoom * scaleFactor;
+
+                // Batas zoom
+                if(zoomLevel < 0.2) zoomLevel = 0.2;
+                if(zoomLevel > 3.0) zoomLevel = 3.0;
+
+                updateZoomUI(true); // True = mode gesture
+            }
+        }
+    }, { passive: false });
+
+    function getDistance(touch1, touch2) {
+        const dx = touch1.clientX - touch2.clientX;
+        const dy = touch1.clientY - touch2.clientY;
+        return Math.sqrt(dx * dx + dy * dy);
+    }
+
+    window.addEventListener('load', () => {
+        if(window.innerWidth < 1000) {
+            autoFit();
+        }
+    });
+
+    const selectHTML = `<select class="table-select"><option value=""></option><option value="OK">OK</option><option value="NG">NG</option></select>`;
+
+    function formatTgl(isoString) {
+        if (!isoString) return "-";
+        const d = new Date(isoString);
+        return d.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    }
+
+    async function fetchData() {
+        const mesin = document.getElementById('mesin_search').value.trim().toUpperCase();
+        const bulan = document.getElementById('bulan_search').value;
+        const tahun = document.getElementById('tahun_search').value;
+
+        if(!mesin) return alert("Masukkan Nama Mesin!");
+
+        let query = _sb.from('laporan_maintenance').select(`id, jam_mulai, created_at, nama_mesin, engineer_name, maintenance_problems(description), maintenance_actions(description), maintenance_parts(nama_part, qty)`).eq('nama_mesin', mesin);
+
+        if(bulan) {
+            const lastDay = new Date(tahun, bulan, 0).getDate();
+            query = query.gte('jam_mulai', `${tahun}-${bulan}-01T00:00:00Z`).lte('jam_mulai', `${tahun}-${bulan}-${lastDay}T23:59:59Z`);
+        } else {
+            query = query.gte('jam_mulai', `${tahun}-01-01T00:00:00Z`).lte('jam_mulai', `${tahun}-12-31T23:59:59Z`);
+        }
+
+        const { data: reports, error } = await query.order('jam_mulai', { ascending: false });
+        if (error) return alert("Error: " + error.message);
+        
+        const tbody = document.getElementById('table_content');
+        tbody.innerHTML = '';
+        
+        if (reports && reports.length > 0) {
+            document.getElementById('d_mesin').innerText = reports[0].nama_mesin;
+            reports.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${formatTgl(row.jam_mulai || row.created_at)}</td>
+                    <td style="text-align:left">${row.maintenance_problems.map(p => p.description).join(', ')}</td>
+                    <td style="text-align:left">${row.maintenance_actions.map(a => a.description).join(', ')}</td>
+                    <td style="text-align:left">${row.maintenance_parts.map(pt => `${pt.nama_part} (${pt.qty})`).join(', ')}</td>
+                    <td>${selectHTML}</td>
+                    <td>${row.engineer_name}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        const targetRows = 10;
+        const remaining = targetRows - (reports ? reports.length : 0);
+        for (let i = 0; i < (remaining < 0 ? 0 : remaining); i++) {
+            tbody.innerHTML += `<tr><td>&nbsp;</td><td></td><td></td><td></td><td>${selectHTML}</td><td></td></tr>`;
+        }
+        
+        setTimeout(updateZoomUI, 100);
+    }
+
+    const tbody = document.getElementById('table_content');
+    for(let i=0; i<10; i++) tbody.innerHTML += `<tr><td>&nbsp;</td><td></td><td></td><td></td><td>${selectHTML}</td><td></td></tr>`;
+</script>
+</body>
+</html>

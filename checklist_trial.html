@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checklist Trial - Plastic Injection</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+        
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f8fafc; }
+
+        /* Style Radio Button Custom */
+        .radio-option input:checked + div {
+            border-color: transparent;
+            color: white;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        
+        .radio-ok input:checked + div { background-color: #10b981; } /* Emerald */
+        .radio-ng input:checked + div { background-color: #f43f5e; } /* Rose */
+        .radio-na input:checked + div { background-color: #94a3b8; } /* Slate */
+
+        .section-card { transition: all 0.2s ease-in-out; }
+        .section-card:hover { box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05); }
+
+        canvas { touch-action: none; }
+    </style>
+</head>
+<body class="pb-32">
+
+    <nav class="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-sm bg-opacity-90 backdrop-blur-md">
+        <div class="max-w-5xl mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center gap-4">
+                <a href="dashboard.html" class="bg-slate-100 hover:bg-slate-200 text-slate-600 px-4 py-2 rounded-xl font-bold text-xs uppercase transition-all flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                    Kembali
+                </a>
+                <div>
+                    <h1 class="text-xl font-extrabold text-slate-800 tracking-tight">Formulir Kesiapan Trial</h1>
+                    <p class="text-xs text-violet-600 font-bold uppercase tracking-wider">Input Data Trial</p>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-5xl mx-auto px-4 mt-8">
+        
+        <div class="bg-white rounded-3xl p-8 shadow-lg border border-slate-100 mb-8 relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-violet-500 to-fuchsia-500"></div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                <div class="space-y-6">
+                    <div>
+                        <label class="block text-[11px] font-extrabold text-slate-400 uppercase mb-1.5 tracking-wider">Tanggal Trial</label>
+                        <input type="date" id="trialDate" class="w-full bg-slate-50 border-2 border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 outline-none focus:border-violet-500 focus:ring-0 transition-all">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-[11px] font-extrabold text-slate-400 uppercase mb-1.5 tracking-wider">Nama Mold</label>
+                        <input type="text" id="moldName" placeholder="Masukkan Nama Mold..." class="w-full bg-slate-50 border-2 border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 outline-none focus:border-violet-500 focus:ring-0 transition-all">
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-extrabold text-slate-400 uppercase mb-1.5 tracking-wider">Kode Mold</label>
+                        <input type="text" id="moldCode" placeholder="Masukkan Kode Mold..." class="w-full bg-slate-50 border-2 border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 outline-none focus:border-violet-500 focus:ring-0 transition-all">
+                    </div>
+                </div>
+
+                <div class="space-y-6">
+                    <div>
+                        <label class="block text-[11px] font-extrabold text-slate-400 uppercase mb-1.5 tracking-wider">Mesin Injection</label>
+                        <select id="machineSelect" class="w-full bg-slate-50 border-2 border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 outline-none cursor-pointer focus:border-violet-500 focus:ring-0 transition-all">
+                            <option value="">-- Pilih Mesin --</option>
+                            <option value="LIANXIN 80 T (TOAD)">LIANXIN 80 T (TOAD)</option>
+                            <option value="WIBA 270 T (NEBULA)">WIBA 270 T (NEBULA)</option>
+                            <option value="WIBA 240 T (SPIDERMAN)">WIBA 240 T (SPIDERMAN)</option>
+                            <option value="WIBA 210 T (THOR)">WIBA 210 T (THOR)</option>
+                            <option value="WIBA 350 T (IRON MAN)">WIBA 350 T (IRON MAN)</option>
+                            <option value="ARBURG 320 T (STAR LORD)">ARBURG 320 T (STAR LORD)</option>
+                            <option value="WIBA 500 T (STEVE ROGERS)">WIBA 500 T (STEVE ROGERS)</option>
+                            <option value="WIBA 500 T (THANOS)">WIBA 500 T (THANOS)</option>
+                            <option value="FCS 220 T (BLACKWIDOW)">FCS 220 T (BLACKWIDOW)</option>
+                            <option value="ENGEL 220 T (DEADPOOL)">ENGEL 220 T (DEADPOOL)</option>
+                            <option value="ARBURG 200 T (WOLVERINE)">ARBURG 200 T (WOLVERINE)</option>
+                            <option value="FCS 380 T (LOKI)">FCS 380 T (LOKI)</option>
+                            <option value="ENGEL 380 T (INHUMANS)">ENGEL 380 T (INHUMANS)</option>
+                            <option value="ENGEL 380 T (HULK)">ENGEL 380 T (HULK)</option>
+                            <option value="NPC 400 T (WANDA)">NPC 400 T (WANDA)</option>
+                            <option value="ENGEL 280 T (DOCTOR STRANGE)">ENGEL 280 T (DOCTOR STRANGE)</option>
+                            <option value="FCS 100 T (ANTMAN)">FCS 100 T (ANTMAN)</option>
+                            <option value="NPC 160 T (WASP)">NPC 160 T (WASP)</option>
+                            <option value="NPC 160 T (WONG)">NPC 160 T (WONG)</option>
+                            <option value="FCS 150 T (ROCKET)">FCS 150 T (ROCKET)</option>
+                            <option value="FCS 150 T (MANTIS)">FCS 150 T (MANTIS)</option>
+                            <option value="NPC 160 T (SHANCHI)">NPC 160 T (SHANCHI)</option>
+                            <option value="NPC 260 T (VISION)">NPC 260 T (VISION)</option>
+                            <option value="NPC 200 T (MAGNETO)">NPC 200 T (MAGNETO)</option>
+                            <option value="FCS 100 T (NICK FURRY)">FCS 100 T (NICK FURRY)</option>
+                            <option value="FCS 250 T (CYCLOPS)">FCS 250 T (CYCLOPS)</option>
+                            <option value="NPC 260 T (HAWKEYE)">NPC 260 T (HAWKEYE)</option>
+                            <option value="EXTRUDER">EXTRUDER</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-extrabold text-slate-400 uppercase mb-1.5 tracking-wider">Nama Project / Produk</label>
+                        <input type="text" id="projectName" placeholder="Nama Produk..." class="w-full bg-slate-50 border-2 border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-700 outline-none focus:border-violet-500 focus:ring-0 transition-all">
+                    </div>
+                </div>
+            </div>
+
+            <div class="border-t border-slate-100 pt-6">
+                <label class="block text-[11px] font-extrabold text-slate-400 uppercase mb-1.5 tracking-wider">PIC Trial (Engineer)</label>
+                <input type="text" id="picNameInput" oninput="syncName()" placeholder="Nama Lengkap Penanggung Jawab..." class="w-full bg-violet-50 border-2 border-violet-100 rounded-xl px-4 py-3 text-sm font-bold text-violet-800 outline-none focus:border-violet-500 focus:ring-0 transition-all placeholder-violet-300">
+            </div>
+        </div>
+
+        <form id="trialForm">
+            
+            <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 mb-6 section-card">
+                <div class="flex items-center justify-between mb-4 border-b border-slate-100 pb-4">
+                    <h3 class="text-lg font-extrabold text-slate-800">1. Verifikasi Mesin Injeksi</h3>
+                    <span class="bg-violet-100 text-violet-700 text-[10px] font-bold px-3 py-1 rounded-full">MACHINE</span>
+                </div>
+                <div id="section-1-content" class="space-y-3"></div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 mb-6 section-card">
+                <div class="flex items-center justify-between mb-4 border-b border-slate-100 pb-4">
+                    <h3 class="text-lg font-extrabold text-slate-800">2. Persiapan Mold (Cetakan)</h3>
+                    <span class="bg-blue-100 text-blue-700 text-[10px] font-bold px-3 py-1 rounded-full">MOLD</span>
+                </div>
+                <div id="section-2-content" class="space-y-3"></div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 mb-6 section-card">
+                <div class="flex items-center justify-between mb-4 border-b border-slate-100 pb-4">
+                    <h3 class="text-lg font-extrabold text-slate-800">3. Peralatan Pendukung</h3>
+                    <span class="bg-amber-100 text-amber-700 text-[10px] font-bold px-3 py-1 rounded-full">AUX</span>
+                </div>
+                <div id="section-3-content" class="space-y-3"></div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 mb-6 section-card">
+                <div class="flex items-center justify-between mb-4 border-b border-slate-100 pb-4">
+                    <h3 class="text-lg font-extrabold text-slate-800">4. Material & Kimia</h3>
+                    <span class="bg-emerald-100 text-emerald-700 text-[10px] font-bold px-3 py-1 rounded-full">RESIN</span>
+                </div>
+                <div id="section-4-content" class="space-y-3"></div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 mb-6 section-card">
+                <div class="flex items-center justify-between mb-4 border-b border-slate-100 pb-4">
+                    <h3 class="text-lg font-extrabold text-slate-800">5. Alat Ukur & Dokumen</h3>
+                    <span class="bg-sky-100 text-sky-700 text-[10px] font-bold px-3 py-1 rounded-full">QC TOOLS</span>
+                </div>
+                <div id="section-5-content" class="space-y-3"></div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 mb-8 section-card">
+                <div class="flex items-center justify-between mb-4 border-b border-slate-100 pb-4">
+                    <h3 class="text-lg font-extrabold text-slate-800">6. Safety (K3)</h3>
+                    <span class="bg-rose-100 text-rose-700 text-[10px] font-bold px-3 py-1 rounded-full">SAFETY</span>
+                </div>
+                <div id="section-6-content" class="space-y-3"></div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 mb-24 section-card">
+                <div class="flex items-center justify-between mb-4 border-b border-slate-100 pb-4">
+                    <h3 class="text-lg font-extrabold text-slate-800">7. Konfirmasi & Tanda Tangan</h3>
+                    <span class="bg-slate-800 text-white text-[10px] font-bold px-3 py-1 rounded-full">SIGNATURE</span>
+                </div>
+                
+                <div class="space-y-4">
+                    <p class="text-xs text-slate-500">Dengan ini saya menyatakan bahwa pengecekan di atas telah dilakukan dengan sebenar-benarnya sesuai kondisi aktual.</p>
+                    
+                    <div class="border-2 border-dashed border-slate-300 rounded-2xl bg-slate-50 relative h-48 w-full cursor-crosshair overflow-hidden group">
+                        <canvas id="signature-pad" class="w-full h-full block"></canvas>
+                        <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-slate-300 font-bold text-2xl pointer-events-none select-none opacity-50 group-hover:opacity-20 transition-opacity">
+                            TANDA TANGAN DISINI
+                        </div>
+                        <button type="button" onclick="clearSignature()" class="absolute bottom-3 right-3 bg-white text-rose-500 border border-rose-200 hover:bg-rose-50 px-3 py-1 rounded-lg text-xs font-bold shadow-sm transition-all z-10">
+                            Hapus
+                        </button>
+                    </div>
+
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Nama Jelas Pelaksana</label>
+                        <input type="text" id="signerName" readonly class="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-700 outline-none cursor-not-allowed">
+                    </div>
+                </div>
+            </div>
+
+            <div class="fixed bottom-0 left-0 w-full bg-white border-t border-slate-200 p-4 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] flex gap-4 justify-center z-40">
+                <button type="button" onclick="window.scrollTo(0,0)" class="bg-slate-100 text-slate-600 px-6 py-3 rounded-xl font-bold text-xs uppercase hover:bg-slate-200 transition-colors">
+                    Ke Atas
+                </button>
+                <button type="button" onclick="submitTrialForm()" class="bg-violet-600 hover:bg-violet-700 text-white px-8 py-3 rounded-xl font-extrabold text-sm uppercase shadow-lg shadow-violet-200 active:scale-95 transition-all w-full md:w-auto md:min-w-[250px]">
+                    Simpan & Konfirmasi
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        const SB_URL = "https://yutxomhfqodjzqqibewd.supabase.co";
+        const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl1dHhvbWhmcW9kanpxcWliZXdkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjYzNjMxODcsImV4cCI6MjA4MTkzOTE4N30.FWmgcuo517KhN0ujLNEZnYZlZ-vbo-jXz3HJjiEJ1tA";
+        const _sb = supabase.createClient(SB_URL, SB_KEY);
+
+        document.getElementById('trialDate').valueAsDate = new Date();
+
+        const checklistData = {
+            "section-1-content": [
+                { id: "m1", title: "Kapasitas Tonase", desc: "Tonase sesuai clamping force mold." },
+                { id: "m2", title: "Kapasitas Injeksi", desc: "Shot size 20% - 80% kapasitas barrel." },
+                { id: "m3", title: "Kondisi Nozzle", desc: "Radius nozzle & centering locating ring." },
+                { id: "m4", title: "Fungsi Ejektor", desc: "Koneksi ejektor & stroke cukup." },
+                { id: "m5", title: "Kalibrasi", desc: "Sensor suhu & tekanan normal." }
+            ],
+            "section-2-content": [
+                { id: "md1", title: "Kebersihan Mold", desc: "Core/Cavity bersih dari karat/kotoran." },
+                { id: "md2", title: "Clamping Plate", desc: "Ukuran sesuai, baut terikat kuat." },
+                { id: "md3", title: "Moving Parts", desc: "Leader pin & slider sudah digrease." },
+                { id: "md4", title: "Cooling System", desc: "Tidak ada bocor/sumbatan jalur air." },
+                { id: "md5", title: "Hot Runner", desc: "Koneksi kabel & thermocouple (jika ada)." }
+            ],
+            "section-3-content": [
+                { id: "ax1", title: "MTC / Mold Temp", desc: "Level media cukup, selang aman." },
+                { id: "ax2", title: "Chiller", desc: "Suhu air stabil sesuai standar." },
+                { id: "ax3", title: "Dryer Material", desc: "Suhu & waktu drying tercapai." },
+                { id: "ax4", title: "Robot", desc: "Gripper/cup terpasang, angin cukup." },
+                { id: "ax5", title: "Granulator", desc: "Siap untuk recycle runner." }
+            ],
+            "section-4-content": [
+                { id: "mat1", title: "Resin Material", desc: "Stok cukup untuk trial & purging." },
+                { id: "mat2", title: "Masterbatch", desc: "Rasio mixing pewarna sudah benar." },
+                { id: "mat3", title: "Purging Compound", desc: "Tersedia untuk bersih barrel." },
+                { id: "mat4", title: "Mold Release", desc: "Spray silikon tersedia." }
+            ],
+            "section-5-content": [
+                { id: "qc1", title: "Alat Ukur Dimensi", desc: "Caliper/Micrometer/Pin Gauge." },
+                { id: "qc2", title: "Termometer Laser", desc: "Cek aktual suhu mold." },
+                { id: "qc3", title: "Form Trial Report", desc: "Lembar pencatatan parameter." },
+                { id: "qc4", title: "Drawing Produk", desc: "2D Drawing / Sampel Limit." }
+            ],
+            "section-6-content": [
+                { id: "sf1", title: "APD Lengkap", desc: "Sarung tangan, kacamata, sepatu." },
+                { id: "sf2", title: "Safety Gate", desc: "Sensor pintu & interlock berfungsi." },
+                { id: "sf3", title: "Emergency Stop", desc: "Tombol darurat berfungsi." }
+            ]
+        };
+
+        function renderItems() {
+            for (const [sectionId, items] of Object.entries(checklistData)) {
+                const container = document.getElementById(sectionId);
+                items.forEach(item => {
+                    const html = `
+                    <div class="border border-slate-100 rounded-xl p-3 bg-slate-50/50 hover:bg-white transition-all">
+                        <div class="flex flex-row items-center justify-between gap-4">
+                            <div class="flex-1">
+                                <h4 class="text-sm font-bold text-slate-800">${item.title}</h4>
+                                <p class="text-[10px] text-slate-500 mt-0.5 leading-tight">${item.desc}</p>
+                            </div>
+                            <div class="flex gap-1 shrink-0">
+                                <label class="radio-option radio-ok cursor-pointer">
+                                    <input type="radio" name="status_${item.id}" value="OK" class="peer sr-only" onchange="toggleNote('${item.id}', this.value)">
+                                    <div class="w-10 h-8 flex items-center justify-center rounded-lg text-[10px] font-bold text-slate-400 border border-slate-200 bg-white peer-checked:bg-emerald-500 hover:bg-slate-100 transition-all">OK</div>
+                                </label>
+                                <label class="radio-option radio-ng cursor-pointer">
+                                    <input type="radio" name="status_${item.id}" value="NG" class="peer sr-only" onchange="toggleNote('${item.id}', this.value)">
+                                    <div class="w-10 h-8 flex items-center justify-center rounded-lg text-[10px] font-bold text-slate-400 border border-slate-200 bg-white peer-checked:bg-rose-500 hover:bg-slate-100 transition-all">NG</div>
+                                </label>
+                                <label class="radio-option radio-na cursor-pointer">
+                                    <input type="radio" name="status_${item.id}" value="NA" class="peer sr-only" onchange="toggleNote('${item.id}', this.value)">
+                                    <div class="w-10 h-8 flex items-center justify-center rounded-lg text-[10px] font-bold text-slate-400 border border-slate-200 bg-white peer-checked:bg-slate-400 hover:bg-slate-100 transition-all">NA</div>
+                                </label>
+                            </div>
+                        </div>
+                        <div id="note_box_${item.id}" class="hidden mt-3 pt-2 border-t border-slate-100 animate-fade-in">
+                            <input type="text" id="note_${item.id}" class="w-full border border-rose-200 bg-rose-50 rounded-lg px-3 py-2 text-xs text-rose-800 placeholder-rose-300 focus:outline-none focus:ring-1 focus:ring-rose-500" placeholder="Jelaskan masalahnya (Wajib)...">
+                        </div>
+                    </div>`;
+                    container.insertAdjacentHTML('beforeend', html);
+                });
+            }
+        }
+
+        function toggleNote(id, status) {
+            const noteBox = document.getElementById(`note_box_${id}`);
+            const noteInput = document.getElementById(`note_${id}`);
+            if (status === 'NG') {
+                noteBox.classList.remove('hidden');
+                noteInput.focus();
+            } else {
+                noteBox.classList.add('hidden');
+                noteInput.value = ''; 
+            }
+        }
+
+        const canvas = document.getElementById('signature-pad');
+        const ctx = canvas.getContext('2d');
+        let isDrawing = false;
+        let hasSignature = false; 
+
+        function resizeCanvas() {
+            const ratio = Math.max(window.devicePixelRatio || 1, 1);
+            canvas.width = canvas.offsetWidth * ratio;
+            canvas.height = canvas.offsetHeight * ratio;
+            ctx.scale(ratio, ratio);
+        }
+        window.addEventListener("resize", resizeCanvas);
+        setTimeout(resizeCanvas, 500); 
+
+        function getPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return { x: clientX - rect.left, y: clientY - rect.top };
+        }
+
+        function startDraw(e) {
+            e.preventDefault();
+            isDrawing = true;
+            hasSignature = true; 
+            const pos = getPos(e);
+            ctx.beginPath();
+            ctx.moveTo(pos.x, pos.y);
+            ctx.lineWidth = 2;
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = '#1e293b'; 
+        }
+
+        function draw(e) {
+            if (!isDrawing) return;
+            e.preventDefault();
+            const pos = getPos(e);
+            ctx.lineTo(pos.x, pos.y);
+            ctx.stroke();
+        }
+
+        function stopDraw() { isDrawing = false; }
+
+        canvas.addEventListener('mousedown', startDraw);
+        canvas.addEventListener('mousemove', draw);
+        canvas.addEventListener('mouseup', stopDraw);
+        canvas.addEventListener('mouseout', stopDraw);
+        canvas.addEventListener('touchstart', startDraw);
+        canvas.addEventListener('touchmove', draw);
+        canvas.addEventListener('touchend', stopDraw);
+
+        function clearSignature() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            hasSignature = false;
+        }
+
+        function syncName() {
+            document.getElementById('signerName').value = document.getElementById('picNameInput').value;
+        }
+
+        async function submitTrialForm() {
+            let totalItems = 0;
+            let filledItems = 0;
+            let ngIssue = false;
+
+            for (const items of Object.values(checklistData)) {
+                items.forEach(item => {
+                    totalItems++;
+                    const radios = document.getElementsByName(`status_${item.id}`);
+                    let selectedValue = null;
+                    for (const radio of radios) { if (radio.checked) selectedValue = radio.value; }
+
+                    if (selectedValue) {
+                        filledItems++;
+                        if (selectedValue === 'NG') {
+                            const noteVal = document.getElementById(`note_${item.id}`).value.trim();
+                            if (!noteVal) {
+                                ngIssue = true;
+                                document.getElementById(`note_${item.id}`).classList.add('ring-2', 'ring-rose-600');
+                            }
+                        }
+                    }
+                });
+            }
+
+            if (ngIssue) {
+                Swal.fire({ icon: 'error', title: 'Data Belum Lengkap', text: 'Item NG wajib ada keterangan!', confirmButtonColor: '#f43f5e' });
+                return;
+            }
+
+            if (filledItems < totalItems) {
+                Swal.fire({ icon: 'warning', title: 'Belum Selesai', text: `Baru terisi ${filledItems} dari ${totalItems} item.`, confirmButtonColor: '#f59e0b' });
+                return;
+            }
+
+            if (!hasSignature) {
+                Swal.fire({ icon: 'warning', title: 'Tanda Tangan Diperlukan', text: 'Mohon tanda tangan pada kotak yang disediakan.', confirmButtonColor: '#f59e0b' });
+                return;
+            }
+
+            if (document.getElementById('signerName').value.trim() === '') {
+                Swal.fire({ icon: 'warning', title: 'Nama Kosong', text: 'Isi PIC Trial di bagian atas halaman.', confirmButtonColor: '#f59e0b' });
+                document.getElementById('picNameInput').focus();
+                return;
+            }
+
+            Swal.fire({
+                title: 'Konfirmasi',
+                text: 'Simpan verifikasi dan tanda tangan ini?',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#7c3aed',
+                confirmButtonText: 'Ya, Simpan!',
+                showLoaderOnConfirm: true,
+                preConfirm: async () => {
+                    const getSectionData = (sectionId) => {
+                        const data = {};
+                        checklistData[sectionId].forEach(item => {
+                            const radios = document.getElementsByName(`status_${item.id}`);
+                            let status = null;
+                            for (const r of radios) if (r.checked) status = r.value;
+                            const note = document.getElementById(`note_${item.id}`).value;
+                            data[item.title] = { status: status, note: note };
+                        });
+                        return data;
+                    };
+
+                    const payload = {
+                        trial_date: document.getElementById('trialDate').value,
+                        machine_name: document.getElementById('machineSelect').value,
+                        mold_code: document.getElementById('moldCode').value,
+                        mold_name: document.getElementById('moldName').value,
+                        project_name: document.getElementById('projectName').value,
+                        pic_trial: document.getElementById('picNameInput').value,
+                        check_machine: getSectionData('section-1-content'),
+                        check_mold: getSectionData('section-2-content'),
+                        check_aux: getSectionData('section-3-content'),
+                        check_material: getSectionData('section-4-content'),
+                        check_qc: getSectionData('section-5-content'),
+                        check_safety: getSectionData('section-6-content'),
+                        signature_data: canvas.toDataURL("image/png")
+                    };
+
+                    const { error } = await _sb.from('checklist_trial').insert([payload]);
+                    if (error) Swal.showValidationMessage(`Request failed: ${error.message}`);
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    Swal.fire('Berhasil!', 'Data checklist & tanda tangan tersimpan.', 'success').then(() => {
+                        window.location.href = 'dashboard.html';
+                    });
+                }
+            });
+        }
+
+        renderItems();
+    </script>
+</body>
+</html>
